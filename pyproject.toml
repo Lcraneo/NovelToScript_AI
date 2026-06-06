@@ -1,0 +1,91 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "noveltoscript"
+version = "0.1.0"
+description = "AI-powered novel-to-script conversion tool — transform novel chapters into structured YAML screenplays"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+authors = [
+    {name = "NovelToScript AI Team"}
+]
+keywords = ["screenplay", "novel", "script", "AI", "LLM", "adaptation"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Text Processing",
+    "Topic :: Artistic Software",
+]
+
+dependencies = [
+    "openai>=1.50.0",
+    "anthropic>=0.39.0",
+    "litellm>=1.50.0",
+    "typer>=0.12.0",
+    "rich>=13.0.0",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "ruamel.yaml>=0.18.0",
+    "httpx>=0.27.0",
+    "tiktoken>=0.7.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "jinja2>=3.1.0",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "pytest-cov>=5.0.0",
+    "mypy>=1.10.0",
+    "ruff>=0.5.0",
+    "pre-commit>=3.7.0",
+]
+docs = [
+    "mkdocs-material>=9.5.0",
+]
+web = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "jinja2>=3.1.0",
+    "python-multipart>=0.0.9",
+]
+
+[project.scripts]
+noveltoscript = "noveltoscript.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/noveltoscript/noveltoscript-ai"
+Documentation = "https://noveltoscript.readthedocs.io"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/noveltoscript"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "SIM"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "e2e: end-to-end tests that require real LLM API calls (costs money)",
+    "integration: integration tests that may use mock LLM",
+]

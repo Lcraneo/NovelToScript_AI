@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NovelToScript AI — Novel to Screenplay Converter</title>
+<style>
+/* ============================================================
+   CSS Variables & Theme
+   ============================================================ */
+:root {
+  --bg: #f8f9fa;
+  --bg-card: #ffffff;
+  --bg-input: #f1f3f5;
+  --bg-progress: #e9ecef;
+  --border: #dee2e6;
+  --text: #212529;
+  --text-secondary: #6c757d;
+  --text-muted: #adb5bd;
+  --primary: #6c5ce7;
+  --primary-hover: #5a4bd1;
+  --primary-light: #ede9fe;
+  --success: #20c997;
+  --warning: #fcc419;
+  --danger: #ff6b6b;
+  --info: #339af0;
+  --code-bg: #f1f3f5;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --transition: 0.2s ease;
+}
+
+[data-theme="dark"] {
+  --bg: #1a1b2e;
+  --bg-card: #252740;
+  --bg-input: #2a2d45;
+  --bg-progress: #2a2d45;
+  --border: #363a5c;
+  --text: #e9ecef;
+  --text-secondary: #adb5bd;
+  --text-muted: #6c757d;
+  --primary: #7c6ff7;
+  --primary-hover: #9085f7;
+  --primary-light: #2a2550;
+  --code-bg: #2a2d45;
+  --shadow: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-lg: 0 10px 25px rgba(0,0,0,0.4);
+}
+
+/* ============================================================
+   Reset & Base
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+  transition: background var(--transition), color var(--transition);
+}
+
+.container { max-width: 880px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+/* ============================================================
+   Header
+   ============================================================ */
+.header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.header h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--primary), #a855f7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 0.25rem;
+}
+
+.header p {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.theme-toggle {
+  position: absolute;
+  top: 1rem;
+  right: 1.5rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  cursor: pointer;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition);
+  box-shadow: var(--shadow);
+}
+
+.theme-toggle:hover {
+  transform: scale(1.05);
+  box-shadow: var(--shadow-lg);
+}
+
+/* ============================================================
+   Tab Switcher
+   ============================================================ */
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 0.35rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.tab-btn.active {
+  background: var(--primary);
+  color: white;
+  box-shadow: 0 2px 8px rgba(108, 92, 231, 0.35);
+}
+
+.tab-btn:hover:not(.active) {
+  background: var(--bg-input);
+  color: var(--text);
+}
+
+.tab-icon { font-size: 1.1rem; }
+
+/* ============================================================
+   Tab Content
+   ============================================================ */
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ============================================================
+   Card
+   ============================================================ */
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 2rem;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  margin-bottom: 1.5rem;
+}
+
+/* ============================================================
+   Text Area
+   ============================================================ */
+.textarea-wrapper { position: relative; }
+
+textarea {
+  width: 100%;
+  min-height: 320px;
+  padding: 1.25rem;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', 'JetBrains Mono', monospace;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  resize: vertical;
+  transition: all var(--transition);
+}
+
+textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  border-style: solid;
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.char-count {
+  position: absolute;
+  bottom: 0.75rem;
+  right: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ============================================================
+   Drop Zone
+   ============================================================ */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 3rem 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--transition);
+  background: var(--bg-input);
+  position: relative;
+}
+
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.drop-zone-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  display: block;
+}
+
+.drop-zone h3 {
+  font-size: 1.1rem;
+  color: var(--text);
+  margin-bottom: 0.25rem;
+}
+
+.drop-zone p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+}
+
+.drop-zone .browse-link {
+  color: var(--primary);
+  text-decoration: underline;
+  font-weight: 500;
+}
+
+.drop-zone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.file-selected {
+  display: none;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--primary-light);
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+}
+
+.file-selected.visible { display: flex; }
+
+.file-selected .file-icon { font-size: 1.3rem; }
+.file-selected .remove-file {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--danger);
+  cursor: pointer;
+  font-size: 1.2rem;
+}
+
+/* ============================================================
+   Form Fields
+   ============================================================ */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+
+.form-group label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.form-group input {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text);
+  font-size: 0.9rem;
+  transition: all var(--transition);
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+/* ============================================================
+   Buttons
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.8rem 2rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: white;
+  width: 100%;
+  margin-top: 1.25rem;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(108, 92, 231, 0.4);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-download {
+  background: var(--success);
+  color: white;
+  padding: 0.65rem 1.25rem;
+  font-size: 0.9rem;
+}
+
+.btn-download:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.65rem 1.25rem;
+  font-size: 0.9rem;
+}
+
+.btn-outline:hover {
+  background: var(--bg-input);
+}
+
+.btn-spinner {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   Progress Section
+   ============================================================ */
+#progress-section { display: none; }
+
+#progress-section.visible { display: block; }
+
+.stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.stage-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  transition: all var(--transition);
+}
+
+.stage-item .stage-icon { font-size: 1.1rem; width: 1.5rem; text-align: center; flex-shrink: 0; }
+.stage-item .stage-name { flex: 1; }
+.stage-item .stage-result { color: var(--text-secondary); font-size: 0.85rem; }
+
+.stage-item.pending { color: var(--text-muted); }
+.stage-item.running {
+  color: var(--text);
+  background: var(--primary-light);
+  border-radius: var(--radius-sm);
+}
+.stage-item.completed { color: var(--text); }
+.stage-item.completed .stage-icon { color: var(--success); }
+.stage-item.error .stage-icon { color: var(--danger); }
+
+.overall-progress {
+  margin-bottom: 1rem;
+}
+
+.progress-bar-bg {
+  width: 100%;
+  height: 8px;
+  background: var(--bg-progress);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), #a855f7);
+  border-radius: 4px;
+  transition: width 0.4s ease;
+  width: 0%;
+}
+
+/* ============================================================
+   Result Section
+   ============================================================ */
+#result-section { display: none; }
+
+#result-section.visible { display: block; }
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.result-stat {
+  text-align: center;
+  padding: 1rem;
+  background: var(--bg-input);
+  border-radius: var(--radius-sm);
+}
+
+.result-stat .stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.result-stat .stat-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 0.15rem;
+}
+
+.result-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* ============================================================
+   Error / Alerts
+   ============================================================ */
+.alert {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  display: none;
+}
+
+.alert.visible { display: block; }
+
+.alert-error {
+  background: #fff5f5;
+  border: 1px solid #ffc9c9;
+  color: #c92a2a;
+}
+
+[data-theme="dark"] .alert-error {
+  background: #3d1f1f;
+  border-color: #6b2f2f;
+  color: #ff8787;
+}
+
+.alert-info {
+  background: #e7f5ff;
+  border: 1px solid #a5d8ff;
+  color: #1864ab;
+}
+
+[data-theme="dark"] .alert-info {
+  background: #1c2a3d;
+  border-color: #2a4a6b;
+  color: #74c0fc;
+}
+
+/* ============================================================
+   API Key Warning
+   ============================================================ */
+.api-key-warning {
+  background: #fff9db;
+  border: 1px solid #ffd43b;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1.5rem;
+  font-size: 0.9rem;
+  display: none;
+}
+
+.api-key-warning.visible { display: block; }
+
+[data-theme="dark"] .api-key-warning {
+  background: #3d3510;
+  border-color: #6b5c1a;
+  color: #ffd43b;
+}
+
+/* ============================================================
+   Footer
+   ============================================================ */
+.footer {
+  text-align: center;
+  padding: 1.5rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+/* ============================================================
+   Result Tabs (Stats / Preview)
+   ============================================================ */
+.result-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  border-bottom: 2px solid var(--border);
+}
+
+.result-tab-btn {
+  padding: 0.5rem 1.25rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all var(--transition);
+}
+
+.result-tab-btn.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+.result-tab-btn:hover:not(.active) {
+  color: var(--text);
+}
+
+.result-tab-content { display: none; }
+.result-tab-content.active { display: block; }
+
+/* ============================================================
+   Script Preview
+   ============================================================ */
+.script-preview {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  background: var(--code-bg);
+  border-radius: var(--radius-sm);
+  padding: 1.5rem;
+  max-height: 600px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.script-preview .slug-line {
+  font-weight: 700;
+  text-transform: uppercase;
+  margin: 1rem 0 0.5rem 0;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border);
+}
+
+.script-preview .slug-line:first-child {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.script-preview .action-block {
+  margin: 0.5rem 0;
+  color: var(--text);
+}
+
+.script-preview .dialogue-block {
+  margin: 0.75rem 0;
+  padding-left: 1.5rem;
+}
+
+.script-preview .character-name {
+  text-transform: uppercase;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 0.15rem;
+  letter-spacing: 1px;
+}
+
+.script-preview .parenthetical {
+  text-align: center;
+  font-style: italic;
+  color: var(--text-secondary);
+  margin-bottom: 0.15rem;
+}
+
+.script-preview .dialogue-line {
+  text-align: center;
+}
+
+.script-preview .transition-block {
+  text-align: right;
+  font-weight: 700;
+  margin: 0.75rem 0;
+}
+
+.script-preview .note-block {
+  color: var(--text-muted);
+  font-style: italic;
+  font-size: 0.8rem;
+  margin: 0.5rem 0;
+  padding: 0.35rem 0.75rem;
+  border-left: 3px solid var(--warning);
+  background: var(--bg-input);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.script-preview .scene-desc {
+  color: var(--text-secondary);
+  font-style: italic;
+  margin-bottom: 0.5rem;
+}
+
+/* Preview sidebar metadata */
+.preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.preview-meta-item {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.preview-meta-item strong {
+  color: var(--text);
+}
+
+.preview-characters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.preview-char-tag {
+  font-size: 0.8rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.preview-char-tag .char-role {
+  opacity: 0.7;
+  font-weight: 400;
+  font-size: 0.75rem;
+}
+
+/* Uncertainty flags in preview */
+.preview-flags {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.preview-flag {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  font-size: 0.85rem;
+}
+
+.preview-flag .flag-icon {
+  flex-shrink: 0;
+}
+
+.preview-flag .flag-detail {
+  color: var(--text-secondary);
+}
+
+/* Act header in preview */
+.preview-act-header {
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 0.5rem 0.75rem;
+  margin: 1rem 0 0.5rem 0;
+  background: var(--primary-light);
+  border-radius: var(--radius-sm);
+  color: var(--primary);
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 640px) {
+  .container { padding: 1rem; }
+  .header h1 { font-size: 1.5rem; }
+  .form-row { grid-template-columns: 1fr; }
+  .result-grid { grid-template-columns: repeat(2, 1fr); }
+  .result-actions { flex-direction: column; }
+  .btn { width: 100%; justify-content: center; }
+  .tabs { flex-direction: column; }
+  .result-tabs { flex-direction: column; }
+  .script-preview { padding: 0.75rem; font-size: 0.8rem; max-height: 400px; }
+  .script-preview .dialogue-block { padding-left: 0.75rem; }
+  .preview-meta { flex-direction: column; gap: 0.35rem; }
+}
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" id="themeToggle" title="Toggle dark/light theme" aria-label="Toggle theme">
+  🌙
+</button>
+
+<div class="container">
+  <!-- Header -->
+  <header class="header">
+    <h1>NovelToScript AI</h1>
+    <p>AI-Powered Novel → Screenplay Conversion</p>
+  </header>
+
+  <!-- API Key Warning -->
+  <div class="api-key-warning" id="apiKeyWarning">
+    ⚠️ <strong>API key not configured.</strong>
+    Set <code>DEEPSEEK_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, or <code>OPENAI_API_KEY</code> environment variable to enable conversion.
+  </div>
+
+  <!-- Tab Switcher -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="paste">
+      <span class="tab-icon">📝</span> Paste Text
+    </button>
+    <button class="tab-btn" data-tab="upload">
+      <span class="tab-icon">📂</span> Upload File
+    </button>
+  </div>
+
+  <!-- Tab: Paste Text -->
+  <div class="tab-content active" id="tab-paste">
+    <div class="card">
+      <div class="textarea-wrapper">
+        <textarea
+          id="textInput"
+          placeholder="Paste your novel text here (3+ chapters)...
+
+Example format:
+Chapter 1: The Beginning
+Your story text here...
+
+Chapter 2: The Journey
+More story content...
+
+Chapter 3: The Resolution
+Final chapter content..."
+        ></textarea>
+        <span class="char-count" id="charCount">0 characters</span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="pasteTitle">Script Title (optional)</label>
+          <input type="text" id="pasteTitle" placeholder="Auto-detected if empty">
+        </div>
+        <div class="form-group">
+          <label for="pasteAuthor">Original Author (optional)</label>
+          <input type="text" id="pasteAuthor" placeholder="e.g. Jane Austen">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="btnPasteConvert">
+        <span>✨</span> Start Conversion
+      </button>
+    </div>
+  </div>
+
+  <!-- Tab: Upload File -->
+  <div class="tab-content" id="tab-upload">
+    <div class="card">
+      <div class="drop-zone" id="dropZone">
+        <span class="drop-zone-icon">📁</span>
+        <h3>Drop your novel file here</h3>
+        <p>or <span class="browse-link">browse files</span></p>
+        <p style="font-size:0.8rem;color:var(--text-muted);margin-top:0.5rem;">
+          Supports .txt, .md files up to 10 MB
+        </p>
+        <input type="file" id="fileInput" accept=".txt,.text,.md,.rst">
+      </div>
+
+      <div class="file-selected" id="fileSelected">
+        <span class="file-icon">📄</span>
+        <span id="fileName"></span>
+        <span style="color:var(--text-muted);font-size:0.85rem;" id="fileSize"></span>
+        <button class="remove-file" id="removeFile" title="Remove file">✕</button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="uploadTitle">Script Title (optional)</label>
+          <input type="text" id="uploadTitle" placeholder="Auto-detected if empty">
+        </div>
+        <div class="form-group">
+          <label for="uploadAuthor">Original Author (optional)</label>
+          <input type="text" id="uploadAuthor" placeholder="e.g. Jane Austen">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="btnUploadConvert" disabled>
+        <span>✨</span> Start Conversion
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  <div class="alert alert-error" id="errorAlert"></div>
+
+  <!-- Progress Section -->
+  <div class="card" id="progress-section">
+    <h3 style="margin-bottom:1rem;">🔄 Conversion Progress</h3>
+    <div class="overall-progress">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:0.85rem;color:var(--text-secondary);">
+        <span id="progressLabel">Starting...</span>
+        <span id="progressPercent">0%</span>
+      </div>
+    </div>
+    <div class="stage-list" id="stageList">
+      <!-- Populated by JS -->
+    </div>
+  </div>
+
+  <!-- Result Section -->
+  <div class="card" id="result-section">
+    <h3 style="margin-bottom:1rem;">✅ Conversion Complete</h3>
+
+    <!-- Result Tabs -->
+    <div class="result-tabs">
+      <button class="result-tab-btn active" data-result-tab="stats">📊 Stats</button>
+      <button class="result-tab-btn" data-result-tab="preview">📜 Script Preview</button>
+    </div>
+
+    <!-- Tab: Stats -->
+    <div class="result-tab-content active" id="result-tab-stats">
+      <div class="result-grid" id="resultGrid">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Tab: Script Preview -->
+    <div class="result-tab-content" id="result-tab-preview">
+      <div class="script-preview" id="scriptPreview">
+        <p style="color:var(--text-muted);text-align:center;padding:2rem;">Loading preview...</p>
+      </div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn btn-download" id="btnDownloadYAML">
+        📥 Download YAML Script
+      </button>
+      <button class="btn btn-outline" id="btnDownloadReport">
+        📋 Download Report
+      </button>
+      <button class="btn btn-outline" id="btnNewConversion">
+        🔄 New Conversion
+      </button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    NovelToScript AI v0.1.0 · Powered by DeepSeek
+  </footer>
+</div>
+
+<script>
+// ============================================================
+// App State
+// ============================================================
+const STATE = {
+  mode: 'paste',      // 'paste' | 'upload'
+  file: null,         // Selected File object
+  taskId: null,       // Current task ID
+  converting: false,  // Whether conversion is running
+  eventSource: null,  // SSE connection
+};
+
+// DOM refs
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+
+// ============================================================
+// Theme Toggle
+// ============================================================
+const themeToggle = $('#themeToggle');
+const html = document.documentElement;
+
+// Load saved theme
+const savedTheme = localStorage.getItem('noveltoscript-theme');
+if (savedTheme) {
+  html.setAttribute('data-theme', savedTheme);
+  themeToggle.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+}
+
+themeToggle.addEventListener('click', () => {
+  const current = html.getAttribute('data-theme');
+  const next = current === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  themeToggle.textContent = next === 'dark' ? '☀️' : '🌙';
+  localStorage.setItem('noveltoscript-theme', next);
+});
+
+// ============================================================
+// Tab Switching
+// ============================================================
+$$('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    STATE.mode = tab;
+
+    $$('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    $$('.tab-content').forEach(c => c.classList.remove('active'));
+    $(`#tab-${tab}`).classList.add('active');
+
+    // Update convert button state
+    updateConvertButton();
+  });
+});
+
+// ============================================================
+// Text Input — character count
+// ============================================================
+const textInput = $('#textInput');
+const charCount = $('#charCount');
+
+textInput.addEventListener('input', () => {
+  const len = textInput.value.length;
+  charCount.textContent = `${len.toLocaleString()} characters`;
+  updateConvertButton();
+});
+
+// ============================================================
+// File Upload — drag & drop + file selection
+// ============================================================
+const dropZone = $('#dropZone');
+const fileInput = $('#fileInput');
+const fileSelected = $('#fileSelected');
+const fileName = $('#fileName');
+const fileSize = $('#fileSize');
+const removeFile = $('#removeFile');
+
+function formatSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function selectFile(file) {
+  STATE.file = file;
+  fileName.textContent = file.name;
+  fileSize.textContent = formatSize(file.size);
+  fileSelected.classList.add('visible');
+  updateConvertButton();
+}
+
+function clearFile() {
+  STATE.file = null;
+  fileInput.value = '';
+  fileSelected.classList.remove('visible');
+  updateConvertButton();
+}
+
+// Click to browse
+dropZone.addEventListener('click', () => fileInput.click());
+
+// File input change
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length > 0) {
+    selectFile(fileInput.files[0]);
+  }
+});
+
+// Remove file
+removeFile.addEventListener('click', (e) => {
+  e.stopPropagation();
+  clearFile();
+});
+
+// Drag and drop
+dropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropZone.classList.add('drag-over');
+});
+
+dropZone.addEventListener('dragleave', () => {
+  dropZone.classList.remove('drag-over');
+});
+
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const files = e.dataTransfer.files;
+  if (files.length > 0) {
+    const file = files[0];
+    if (file.name.toLowerCase().endsWith('.txt') ||
+        file.name.toLowerCase().endsWith('.md') ||
+        file.name.toLowerCase().endsWith('.text')) {
+      selectFile(file);
+    } else {
+      showError('Please upload a .txt or .md file.');
+    }
+  }
+});
+
+// ============================================================
+// Convert Button Logic
+// ============================================================
+function updateConvertButton() {
+  const pasteBtn = $('#btnPasteConvert');
+  const uploadBtn = $('#btnUploadConvert');
+
+  if (STATE.converting) {
+    pasteBtn.disabled = true;
+    uploadBtn.disabled = true;
+    return;
+  }
+
+  if (STATE.mode === 'paste') {
+    const hasText = textInput.value.trim().length >= 500;
+    pasteBtn.disabled = !hasText;
+  } else {
+    uploadBtn.disabled = !STATE.file;
+  }
+}
+
+// ============================================================
+// Conversion
+// ============================================================
+$('#btnPasteConvert').addEventListener('click', () => startPasteConversion());
+$('#btnUploadConvert').addEventListener('click', () => startFileConversion());
+
+async function startPasteConversion() {
+  const text = textInput.value.trim();
+  if (text.length < 500) {
+    showError('Please paste at least 500 characters of text.');
+    return;
+  }
+
+  const title = $('#pasteTitle').value.trim();
+  const author = $('#pasteAuthor').value.trim();
+
+  hideError();
+  setConverting(true);
+
+  try {
+    const resp = await fetch('/api/convert/text', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, title, author }),
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.detail || 'Upload failed');
+    }
+
+    const data = await resp.json();
+    STATE.taskId = data.task_id;
+    startProgressTracking(data.task_id);
+  } catch (err) {
+    showError(err.message);
+    setConverting(false);
+  }
+}
+
+async function startFileConversion() {
+  if (!STATE.file) {
+    showError('Please select a file first.');
+    return;
+  }
+
+  const title = $('#uploadTitle').value.trim();
+  const author = $('#uploadAuthor').value.trim();
+
+  hideError();
+  setConverting(true);
+
+  try {
+    const formData = new FormData();
+    formData.append('file', STATE.file);
+    formData.append('title', title);
+    formData.append('author', author);
+
+    const resp = await fetch('/api/convert/file', {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.detail || 'Upload failed');
+    }
+
+    const data = await resp.json();
+    STATE.taskId = data.task_id;
+    startProgressTracking(data.task_id);
+  } catch (err) {
+    showError(err.message);
+    setConverting(false);
+  }
+}
+
+function setConverting(active) {
+  STATE.converting = active;
+  updateConvertButton();
+
+  const pasteBtn = $('#btnPasteConvert');
+  const uploadBtn = $('#btnUploadConvert');
+  const btn = STATE.mode === 'paste' ? pasteBtn : uploadBtn;
+
+  if (active) {
+    btn.innerHTML = '<span class="btn-spinner"></span> Converting...';
+    $('#progress-section').classList.add('visible');
+    $('#result-section').classList.remove('visible');
+    initStageList();
+  } else {
+    btn.innerHTML = '<span>✨</span> Start Conversion';
+  }
+}
+
+// ============================================================
+// Progress Tracking (SSE)
+// ============================================================
+const STAGES = [
+  { id: 1, name: 'Parsing & Chapter Detection' },
+  { id: 2, name: 'Character Extraction' },
+  { id: 3, name: 'Setting Extraction' },
+  { id: 4, name: 'Scene Breakdown' },
+  { id: 5, name: 'Script Generation' },
+  { id: 6, name: 'Assembly & Validation' },
+];
+
+function initStageList() {
+  const list = $('#stageList');
+  list.innerHTML = STAGES.map(s => `
+    <div class="stage-item pending" id="stage-${s.id}">
+      <span class="stage-icon">○</span>
+      <span class="stage-name">${s.name}</span>
+      <span class="stage-result"></span>
+    </div>
+  `).join('');
+  $('#progressBar').style.width = '0%';
+  $('#progressLabel').textContent = 'Starting...';
+  $('#progressPercent').textContent = '0%';
+}
+
+function updateStage(stageId, status, result) {
+  const el = $(`#stage-${stageId}`);
+  if (!el) return;
+
+  el.className = `stage-item ${status}`;
+  const icon = el.querySelector('.stage-icon');
+  if (status === 'completed') icon.textContent = '✓';
+  else if (status === 'running') icon.textContent = '⏳';
+  else if (status === 'error') icon.textContent = '✗';
+  else icon.textContent = '○';
+
+  if (result) {
+    el.querySelector('.stage-result').textContent = result;
+  }
+}
+
+function startProgressTracking(taskId) {
+  // Close existing connection
+  if (STATE.eventSource) {
+    STATE.eventSource.close();
+  }
+
+  const es = new EventSource(`/api/progress/${taskId}`);
+  STATE.eventSource = es;
+
+  let completedStages = 0;
+
+  es.addEventListener('stage_start', (e) => {
+    const data = JSON.parse(e.data);
+    updateStage(data.stage, 'running');
+    $('#progressLabel').textContent = `Stage ${data.stage}/6: ${data.name}`;
+    const pct = Math.round(((data.stage - 1) / 6) * 100);
+    $('#progressBar').style.width = pct + '%';
+    $('#progressPercent').textContent = pct + '%';
+  });
+
+  es.addEventListener('stage_complete', (e) => {
+    const data = JSON.parse(e.data);
+    updateStage(data.stage, 'completed', data.result);
+    completedStages++;
+    const pct = Math.round((completedStages / 6) * 100);
+    $('#progressBar').style.width = pct + '%';
+    $('#progressPercent').textContent = pct + '%';
+  });
+
+  es.addEventListener('pipeline_complete', (e) => {
+    const data = JSON.parse(e.data);
+    $('#progressBar').style.width = '100%';
+    $('#progressPercent').textContent = '100%';
+    $('#progressLabel').textContent = 'Complete!';
+    setConverting(false);
+    showResult(data);
+    es.close();
+    STATE.eventSource = null;
+  });
+
+  es.addEventListener('error', (e) => {
+    let message = 'An error occurred during conversion.';
+    try {
+      const data = JSON.parse(e.data);
+      if (data.message) message = data.message;
+      if (data.stage) updateStage(data.stage, 'error');
+    } catch (_) {}
+    showError(message);
+    setConverting(false);
+    es.close();
+    STATE.eventSource = null;
+  });
+
+  es.onerror = () => {
+    // SSE connection error — will auto-reconnect
+    // If the task is already done/failed, close
+    if (!STATE.converting) {
+      es.close();
+      STATE.eventSource = null;
+    }
+  };
+}
+
+// ============================================================
+// Result Tab Switching
+// ============================================================
+$$('.result-tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.resultTab;
+
+    $$('.result-tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    $$('.result-tab-content').forEach(c => c.classList.remove('active'));
+    $(`#result-tab-${tab}`).classList.add('active');
+  });
+});
+
+// ============================================================
+// Result Display
+// ============================================================
+function showResult(data) {
+  const grid = $('#resultGrid');
+  grid.innerHTML = `
+    <div class="result-stat">
+      <div class="stat-value">${data.acts}</div>
+      <div class="stat-label">Acts</div>
+    </div>
+    <div class="result-stat">
+      <div class="stat-value">${data.scenes}</div>
+      <div class="stat-label">Scenes</div>
+    </div>
+    <div class="result-stat">
+      <div class="stat-value">${data.characters}</div>
+      <div class="stat-label">Characters</div>
+    </div>
+    <div class="result-stat">
+      <div class="stat-value">${data.settings}</div>
+      <div class="stat-label">Settings</div>
+    </div>
+    <div class="result-stat">
+      <div class="stat-value">${(data.time / 60).toFixed(1)}m</div>
+      <div class="stat-label">Processing Time</div>
+    </div>
+  `;
+
+  $('#result-section').classList.add('visible');
+
+  // Fetch and render the script preview
+  fetchScriptPreview();
+
+  // Download buttons
+  $('#btnDownloadYAML').onclick = () => {
+    window.open(`/api/download/${STATE.taskId}`, '_blank');
+  };
+  $('#btnDownloadReport').onclick = () => {
+    window.open(`/api/download/${STATE.taskId}/report`, '_blank');
+  };
+  $('#btnNewConversion').onclick = resetAll;
+}
+
+// ============================================================
+// Script Preview
+// ============================================================
+async function fetchScriptPreview() {
+  const previewEl = $('#scriptPreview');
+  previewEl.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem;">Loading preview...</p>';
+
+  try {
+    const resp = await fetch(`/api/content/${STATE.taskId}`);
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.detail || 'Failed to load preview');
+    }
+    const data = await resp.json();
+    renderPreview(data);
+  } catch (err) {
+    previewEl.innerHTML = `<p style="color:var(--danger);text-align:center;padding:2rem;">⚠️ Failed to load preview: ${escapeHtml(err.message)}</p>`;
+  }
+}
+
+function renderPreview(data) {
+  const previewEl = $('#scriptPreview');
+  let html = '';
+
+  // Metadata header
+  html += '<div class="preview-meta">';
+  html += `<div class="preview-meta-item"><strong>Title:</strong> ${escapeHtml(data.title)}</div>`;
+  html += `<div class="preview-meta-item"><strong>Author:</strong> ${escapeHtml(data.author)}</div>`;
+  html += `<div class="preview-meta-item"><strong>Acts:</strong> ${data.acts}</div>`;
+  html += `<div class="preview-meta-item"><strong>Scenes:</strong> ${data.scenes}</div>`;
+  html += '</div>';
+
+  // Characters
+  if (data.characters && data.characters.length > 0) {
+    html += '<div class="preview-characters">';
+    for (const c of data.characters) {
+      html += `<span class="preview-char-tag">${escapeHtml(c.name)} <span class="char-role">(${c.role})</span></span>`;
+    }
+    html += '</div>';
+  }
+
+  // Settings quick list
+  if (data.settings && data.settings.length > 0) {
+    html += '<div class="preview-characters">';
+    for (const s of data.settings) {
+      html += `<span class="preview-char-tag" style="background:var(--bg-input);color:var(--text-secondary);">📍 ${escapeHtml(s.name)}</span>`;
+    }
+    html += '</div>';
+  }
+
+  // Acts and Scenes
+  if (data.act_list && data.act_list.length > 0) {
+    for (const act of data.act_list) {
+      html += `<div class="preview-act-header">🎬 Act ${act.act_number}: ${escapeHtml(act.title)}</div>`;
+
+      if (act.scenes && act.scenes.length > 0) {
+        for (const scene of act.scenes) {
+          // Slug line
+          if (scene.heading) {
+            html += `<div class="slug-line">${escapeHtml(scene.heading)}</div>`;
+          } else {
+            html += `<div class="slug-line">SCENE ${scene.scene_number}</div>`;
+          }
+
+          // Scene description
+          if (scene.description && scene.description !== scene.heading) {
+            html += `<div class="scene-desc">${escapeHtml(scene.description)}</div>`;
+          }
+
+          // Content elements
+          if (scene.content && scene.content.length > 0) {
+            for (const el of scene.content) {
+              switch (el.type) {
+                case 'action':
+                  html += `<div class="action-block">${escapeHtml(el.text || '')}</div>`;
+                  break;
+                case 'dialogue':
+                  html += '<div class="dialogue-block">';
+                  html += `<div class="character-name">${escapeHtml(el.character_name || '')}</div>`;
+                  if (el.parenthetical) {
+                    html += `<div class="parenthetical">${escapeHtml(el.parenthetical)}</div>`;
+                  }
+                  html += `<div class="dialogue-line">${escapeHtml(el.line || '')}</div>`;
+                  if (el.direction) {
+                    html += `<div style="text-align:center;font-style:italic;color:var(--text-secondary);">(${escapeHtml(el.direction)})</div>`;
+                  }
+                  html += '</div>';
+                  break;
+                case 'transition':
+                  html += `<div class="transition-block">${escapeHtml(el.text || '')}</div>`;
+                  break;
+                case 'note':
+                  html += `<div class="note-block">📝 ${escapeHtml(el.text || '')}</div>`;
+                  break;
+              }
+            }
+          } else {
+            html += '<div style="color:var(--text-muted);font-style:italic;">[No content generated]</div>';
+          }
+
+          // Scene notes
+          if (scene.scene_notes && scene.scene_notes.length > 0) {
+            for (const note of scene.scene_notes) {
+              html += `<div class="note-block">📝 ${escapeHtml(note)}</div>`;
+            }
+          }
+        }
+      }
+    }
+  } else {
+    html += '<p style="color:var(--text-muted);text-align:center;padding:1rem;">No script content available.</p>';
+  }
+
+  previewEl.innerHTML = html;
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function resetAll() {
+  STATE.taskId = null;
+  STATE.converting = false;
+  if (STATE.eventSource) {
+    STATE.eventSource.close();
+    STATE.eventSource = null;
+  }
+  $('#progress-section').classList.remove('visible');
+  $('#result-section').classList.remove('visible');
+  hideError();
+  updateConvertButton();
+
+  // Reset result tabs to Stats view
+  $$('.result-tab-btn').forEach(b => b.classList.remove('active'));
+  const statsTab = document.querySelector('[data-result-tab="stats"]');
+  if (statsTab) statsTab.classList.add('active');
+  $$('.result-tab-content').forEach(c => c.classList.remove('active'));
+  const statsContent = $('#result-tab-stats');
+  if (statsContent) statsContent.classList.add('active');
+
+  // Clear preview content
+  const previewEl = $('#scriptPreview');
+  if (previewEl) {
+    previewEl.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:2rem;">Loading preview...</p>';
+  }
+
+  // Restore button text
+  $('#btnPasteConvert').innerHTML = '<span>✨</span> Start Conversion';
+  $('#btnUploadConvert').innerHTML = '<span>✨</span> Start Conversion';
+}
+
+// ============================================================
+// Error Handling
+// ============================================================
+function showError(message) {
+  const el = $('#errorAlert');
+  el.textContent = '❌ ' + message;
+  el.classList.add('visible');
+}
+
+function hideError() {
+  $('#errorAlert').classList.remove('visible');
+}
+
+// ============================================================
+// Health Check — check API key on load
+// ============================================================
+async function checkHealth() {
+  try {
+    const resp = await fetch('/api/health');
+    const data = await resp.json();
+    if (!data.api_key_configured) {
+      $('#apiKeyWarning').classList.add('visible');
+    }
+  } catch (_) {
+    // Server might not be running yet — ignore
+  }
+}
+
+checkHealth();
+
+// ============================================================
+// Initial state
+// ============================================================
+updateConvertButton();
+</script>
+
+</body>
+</html>
