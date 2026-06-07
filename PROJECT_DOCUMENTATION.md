@@ -12,7 +12,8 @@
 6. [安装与部署指南](#6-安装与部署指南)
 7. [使用说明](#7-使用说明)
 8. [常见问题与解决方案](#8-常见问题与解决方案)
-9. [未来扩展方向](#9-未来扩展方向)
+9. [最近更新](#9-最近更新)
+10. [未来扩展方向](#10-未来扩展方向)
 
 ---
 
@@ -246,15 +247,16 @@ NovelToScript_AI/
 
 ### 4.2 核心文件职责说明
 
-| 文件 | 职责 | 说明 |
-|------|------|------|
-| `main.py` | 主入口 | 提供`run_conversion()`函数 |
-| `orchestrator.py` | 管道编排 | 协调6个处理阶段 |
-| `llm/client.py` | LLM调用 | 封装API调用逻辑 |
-| `schema/models.py` | 数据模型 | 定义剧本数据结构 |
-| `parsing/chapter_splitter.py` | 章节分割 | 解析小说章节结构 |
-| `web/server.py` | Web服务 | FastAPI路由定义 |
-| `web/templates/index.html` | 前端界面 | 用户交互页面 |
+| 文件 | 职责 | 说明 | 代码位置 |
+|------|------|------|----------|
+| `main.py` | 主入口 | 提供`run_conversion()`函数 | `src/noveltoscript/main.py` |
+| `orchestrator.py` | 管道编排 | 协调6个处理阶段 | `src/noveltoscript/pipeline/orchestrator.py` |
+| `llm/client.py` | LLM调用 | 封装API调用逻辑 | `src/noveltoscript/llm/client.py` |
+| `schema/models.py` | 数据模型 | 定义剧本数据结构 | `src/noveltoscript/schema/models.py` |
+| `parsing/chapter_splitter.py` | 章节分割 | 解析小说章节结构 | `src/noveltoscript/parsing/chapter_splitter.py` |
+| `web/server.py` | Web服务 | FastAPI路由定义 | `src/noveltoscript/web/server.py` |
+| `web/templates/index.html` | 前端界面 | 用户交互页面 | `src/noveltoscript/web/templates/index.html` |
+| `web/task_manager.py` | 任务管理 | 异步任务处理 | `src/noveltoscript/web/task_manager.py` |
 
 ---
 
@@ -262,7 +264,8 @@ NovelToScript_AI/
 
 ### 5.1 管道编排器 (orchestrator.py)
 
-**核心功能**：协调6个处理阶段的顺序执行
+**核心功能**：协调6个处理阶段的顺序执行  
+**代码位置**：`src/noveltoscript/pipeline/orchestrator.py:54-253`
 
 ```python
 class PipelineOrchestrator:
@@ -313,7 +316,8 @@ class PipelineOrchestrator:
 
 ### 5.2 LLM客户端 (llm/client.py)
 
-**核心功能**：封装LLM API调用，提供重试和缓存机制
+**核心功能**：封装LLM API调用，提供重试和缓存机制  
+**代码位置**：`src/noveltoscript/llm/client.py`
 
 ```python
 class LLMClient:
@@ -362,7 +366,8 @@ class LLMClient:
 
 ### 5.3 章节分割器 (parsing/chapter_splitter.py)
 
-**核心功能**：识别小说中的章节结构
+**核心功能**：识别小说中的章节结构  
+**代码位置**：`src/noveltoscript/parsing/chapter_splitter.py:37-127`
 
 ```python
 def split_chapters(text: str) -> list[Chapter]:
@@ -497,16 +502,33 @@ run_web.bat
 #### 7.1.1 输入方式
 
 **方式一：粘贴文本**
-1. 在文本输入框中粘贴小说内容（至少3个章节）
+1. 在文本输入框中粘贴小说内容（不限章节数量）
 2. 可选：填写剧本标题和原作者
-3. 点击"转换剧本"按钮
+3. 点击"转换剧本"按钮  
+   **相关代码**：`src/noveltoscript/web/task_manager.py:171-179`  
+   **前端界面**：`src/noveltoscript/web/templates/index.html`
 
 **方式二：上传文件**
 1. 点击右上角"上传文件"按钮
 2. 选择TXT或MD格式的小说文件
-3. 点击"转换剧本"按钮
+3. 点击"转换剧本"按钮  
+   **相关代码**：`src/noveltoscript/web/templates/index.html` - 上传按钮和文件输入
+   **任务处理**：`src/noveltoscript/web/task_manager.py` - 文件处理逻辑
 
-#### 7.1.2 输出结果
+#### 7.1.2 处理阶段说明
+
+每个处理阶段对应的代码文件：
+
+| 阶段 | 功能 | 代码文件 |
+|------|------|----------|
+| Stage 1 | 解析与章节检测 | `src/noveltoscript/pipeline/stage_01_parse.py` |
+| Stage 2 | 人物提取 | `src/noveltoscript/pipeline/stage_02_characters.py` |
+| Stage 3 | 场景提取 | `src/noveltoscript/pipeline/stage_03_settings.py` |
+| Stage 4 | 场景划分 | `src/noveltoscript/pipeline/stage_04_scenes.py` |
+| Stage 5 | 剧本生成 | `src/noveltoscript/pipeline/stage_05_script.py` |
+| Stage 6 | 组装验证 | `src/noveltoscript/pipeline/stage_06_assemble.py` |
+
+#### 7.1.3 输出结果
 
 转换完成后：
 - 右侧显示生成的剧本内容
@@ -630,9 +652,33 @@ noveltoscript convert --input novel.txt --output script.yaml --verbose
 
 ---
 
-## 9. 未来扩展方向
+## 9. 最近更新
 
-### 9.1 功能优化
+### 9.1 取消章节数量限制
+
+**修改内容**：取消了"至少需要3个章节"的强制限制，支持单章节和无章节的小说转换
+
+**代码位置**：
+- `src/noveltoscript/web/task_manager.py:171-179` - 章节数量检查逻辑
+- `src/noveltoscript/pipeline/stage_01_parse.py:84-94` - 解析阶段的章节验证
+
+**主要逻辑**：
+```python
+# 如果没有检测到章节，自动创建一个默认章节
+if len(chapters) == 0:
+    chapters = [ChapterBoundary(chapter_number=1, title="第一章", start_line=0)]
+elif len(chapters) == 1:
+    await self._emit(task, "warning", {
+        "stage": 0,
+        "message": f"Only 1 chapter detected. Proceeding with single chapter conversion.",
+    })
+```
+
+---
+
+## 10. 未来扩展方向
+
+### 10.1 功能优化
 
 1. **支持更多输入格式**
    - PDF文件解析
@@ -648,7 +694,7 @@ noveltoscript convert --input novel.txt --output script.yaml --verbose
    - 支持Fountain格式
    - 支持自定义模板
 
-### 9.2 性能优化
+### 10.2 性能优化
 
 1. **分布式处理**
    - 多节点并行处理
@@ -662,7 +708,7 @@ noveltoscript convert --input novel.txt --output script.yaml --verbose
    - 支持本地模型部署
    - 模型量化压缩
 
-### 9.3 用户体验
+### 10.3 用户体验
 
 1. **协作功能**
    - 多人协同编辑
@@ -678,7 +724,7 @@ noveltoscript convert --input novel.txt --output script.yaml --verbose
    - 响应式设计优化
    - 移动端App开发
 
-### 9.4 扩展能力
+### 10.4 扩展能力
 
 1. **插件系统**
    - 自定义处理阶段
