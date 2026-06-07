@@ -15,4 +15,4 @@ if __name__ == "__main__":
     os.environ["DEEPSEEK_API_KEY"] = "sk-3d02a334c06845f1a90ccc9b7dceb94b"
     print("Starting NovelToScript AI web server...")
     print("Open http://localhost:9018 in your browser")
-    run_server(host="0.0.0.0", port=9018)
+    run_server(host="0.0.0.0", port=7777)
