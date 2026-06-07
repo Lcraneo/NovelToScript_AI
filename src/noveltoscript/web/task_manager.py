@@ -21,6 +21,7 @@ from noveltoscript.pipeline.orchestrator import PipelineOrchestrator, PipelineRe
 from noveltoscript.parsing.text_cleaner import clean_text
 from noveltoscript.parsing.chapter_splitter import detect_chapters
 from noveltoscript.parsing.chunker import estimate_tokens
+from noveltoscript.schema.models import ChapterBoundary
 from noveltoscript.utils.file_io import write_file
 
 logger = logging.getLogger("noveltoscript.web.task_manager")
@@ -168,14 +169,14 @@ class TaskManager:
                 "result": f"Detected {len(chapters)} chapters, ~{token_count:,} tokens",
             })
 
-            if len(chapters) < 3:
-                await self._emit(task, "error", {
+            # 如果没有检测到章节，自动创建一个默认章节
+            if len(chapters) == 0:
+                chapters = [ChapterBoundary(chapter_number=1, title="第一章", start_line=0)]
+            elif len(chapters) == 1:
+                await self._emit(task, "warning", {
                     "stage": 0,
-                    "message": f"Only {len(chapters)} chapter(s) detected. Minimum 3 required. Add chapter markers like 'Chapter 1'.",
+                    "message": f"Only 1 chapter detected. Proceeding with single chapter conversion.",
                 })
-                task.status = "failed"
-                task.error = "Too few chapters detected"
-                return
 
             # Run the pipeline with progress hooks
             # The PipelineOrchestrator has built-in progress, so we wrap it
